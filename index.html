@@ -1,341 +1,277 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Kelinci Petualang: Melompat Menuju Langit!</title>
-    <script src="//cdn.jsdelivr.net/npm/phaser@3.55.2/dist/phaser.min.js"></script>
+    <title>Tic Tac Toe - Chesy</title>
+    <!-- Memuat Tailwind CSS untuk styling modern dan responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Font Poppins dari Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
     <style>
-        /* CSS untuk menghilangkan margin browser dan memastikan tampilan penuh */
-        body { margin: 0; overflow: hidden; background-color: #87CEEB; }
-        canvas { display: block; margin: auto; } /* Pusatkan kanvas */
+        /* Mengatur font dasar untuk seluruh halaman */
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #f0f8ff; /* Latar belakang sangat lembut (pastel light blue) */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Menyesuaikan kotak permainan */
+        .board-cell {
+            /* Warna kotak default: biru pastel sangat lembut */
+            background-color: #e0f7fa; 
+            color: #0079a1; /* Warna teks (X/O) */
+            font-size: 3rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            border-radius: 12px; /* Sudut membulat lembut */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06); /* Shadow lembut */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            aspect-ratio: 1 / 1; /* Memastikan kotak selalu berbentuk persegi */
+        }
+
+        /* Efek hover pada kotak */
+        .board-cell:hover:not([data-value]) {
+            background-color: #b2ebf2; /* Warna hover lembut (biru pastel lebih cerah) */
+            transform: translateY(-2px);
+        }
         
-        /* CSS untuk Input DOM Sederhana */
-        #nameInput {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            /* Posisi input disesuaikan agar berada di tengah */
-            transform: translate(-50%, 10px); 
-            padding: 8px;
-            border: 2px solid #333;
-            border-radius: 5px;
-            font-size: 20px;
-            width: 180px;
-            text-align: center;
-            outline: none;
-            z-index: 10; /* Pastikan input di atas kanvas */
+        /* Gaya khusus untuk papan permainan grid */
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px; /* Jarak antar kotak */
+            width: 100%;
+            max-width: 350px; /* Ukuran maksimum untuk tampilan desktop/tablet */
+        }
+
+        /* Gaya untuk kartu utama (wadah game) */
+        .game-card {
+            background-color: #ffffff;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+            max-width: 400px;
+            width: 100%;
+        }
+
+        /* Gaya untuk garis pemenang */
+        .winner-cell {
+            background-color: #81c784; /* Hijau muda/pastel untuk highlight pemenang */
+            color: white;
+            animation: pulse-winner 1s infinite alternate;
+        }
+
+        /* Animasi pulse untuk pemenang */
+        @keyframes pulse-winner {
+            0% { box-shadow: 0 0 10px rgba(129, 199, 132, 0.5); transform: scale(1); }
+            100% { box-shadow: 0 0 20px rgba(129, 199, 132, 1); transform: scale(1.05); }
+        }
+
+        /* Gaya untuk tombol Reset */
+        .reset-button {
+            background-color: #00bcd4; /* Biru toska yang menarik */
+            color: white;
+            font-weight: 600;
+            padding: 10px 20px;
+            border-radius: 10px;
+            transition: background-color 0.2s, transform 0.1s;
+            box-shadow: 0 4px 6px rgba(0, 188, 212, 0.3);
+        }
+
+        .reset-button:hover {
+            background-color: #00acc1; /* Sedikit lebih gelap saat hover */
+            transform: translateY(-1px);
+        }
+
+        /* Gaya untuk pesan status/giliran */
+        #gameStatus {
+            font-weight: 600;
+            color: #0079a1; /* Biru pastel gelap */
         }
     </style>
 </head>
 <body>
-    <input type="text" id="nameInput" value="Chesya" placeholder="Ketik Namamu" maxlength="15">
+
+    <div class="game-card flex flex-col items-center">
+        <!-- Judul Game -->
+        <h1 class="text-4xl font-extrabold text-[#0079a1] mb-2">Tic Tac Toe</h1>
+        
+        <!-- Detail Penulis -->
+        <p class="text-sm font-light text-gray-500 mb-6">
+            Chesy / XI-C / 29
+        </p>
+
+        <!-- Status Game dan Giliran -->
+        <div id="gameStatus" class="text-xl mb-6 py-2 px-4 rounded-lg bg-[#e0f7fa] w-full text-center">
+            Giliran: <span id="currentPlayerText">X</span>
+        </div>
+
+        <!-- Papan Permainan -->
+        <div class="game-board" id="gameBoard">
+            <!-- 9 Kotak Permainan -->
+            <div class="board-cell" data-index="0"></div>
+            <div class="board-cell" data-index="1"></div>
+            <div class="board-cell" data-index="2"></div>
+            <div class="board-cell" data-index="3"></div>
+            <div class="board-cell" data-index="4"></div>
+            <div class="board-cell" data-index="5"></div>
+            <div class="board-cell" data-index="6"></div>
+            <div class="board-cell" data-index="7"></div>
+            <div class="board-cell" data-index="8"></div>
+        </div>
+
+        <!-- Tombol Reset -->
+        <button id="resetButton" class="reset-button mt-8 w-full">
+            Mulai Ulang Game
+        </button>
+    </div>
 
     <script>
-        // --- VARIABEL GLOBAL ---
-        const GAME_WIDTH = 800;
-        const GAME_HEIGHT = 600;
-        const PLAYER_SPEED = 250; 
-        const JUMP_VELOCITY = 450; 
-        const OBSTACLE_SPEED = -150; 
-        
-        let playerName = 'Chesya'; // Nama default awal
-        let player;
-        let pipes;
-        let birds;
-        let cursors;
-        let lives = 3;
-        let gameOver = false;
-        let gameStarted = false;
-        let lifeText;
-        let nameText;
-        let finishLine; 
-        let nameInputDOM; 
+        // Mendapatkan elemen-elemen DOM
+        const gameBoard = document.getElementById('gameBoard');
+        const cells = document.querySelectorAll('.board-cell');
+        const gameStatus = document.getElementById('gameStatus');
+        const currentPlayerText = document.getElementById('currentPlayerText');
+        const resetButton = document.getElementById('resetButton');
 
-        // --- KONFIGURASI PHASER ---
-        const config = {
-            type: Phaser.AUTO,
-            width: GAME_WIDTH,
-            height: GAME_HEIGHT,
-            physics: {
-                default: 'arcade',
-                arcade: {
-                    gravity: { y: 800 }, 
-                    debug: false 
-                }
-            },
-            scene: {
-                preload: preload,
-                create: create,
-                update: update
-            },
-            dom: {
-                createContainer: true
-            }
+        // State Permainan
+        let board = ["", "", "", "", "", "", "", "", ""];
+        let currentPlayer = "X";
+        let isGameActive = true;
+
+        // Kombinasi Kemenangan yang mungkin (indeks 0-8)
+        const winningConditions = [
+            [0, 1, 2], // Baris 1
+            [3, 4, 5], // Baris 2
+            [6, 7, 8], // Baris 3
+            [0, 3, 6], // Kolom 1
+            [1, 4, 7], // Kolom 2
+            [2, 5, 8], // Kolom 3
+            [0, 4, 8], // Diagonal utama
+            [2, 4, 6]  // Diagonal sekunder
+        ];
+
+        // --- Fungsi Logika Permainan ---
+
+        // Menampilkan pesan status/giliran
+        const updateStatus = (message) => {
+            gameStatus.innerHTML = message;
         };
 
-        const game = new Phaser.Game(config);
+        // Menandai sel pemenang
+        const highlightWinner = (winningCombo) => {
+            winningCombo.forEach(index => {
+                cells[index].classList.add('winner-cell');
+            });
+        };
 
-        // --- PRELOAD (Memuat Aset) ---
-        function preload () {
-            // PASTIKAN SEMUA FILE INI ADA DI FOLDER 'assets'
-            this.load.image('sky', 'assets/sky.png');       
-            this.load.image('ground', 'assets/ground.png'); 
-            this.load.image('pipe', 'assets/pipe.png');     
-            this.load.image('bird', 'assets/bird.png');     
-            this.load.image('finish', 'assets/finish.png'); 
+        // Memeriksa Kemenangan
+        const checkResult = () => {
+            let roundWon = false;
+            let winningCombo = null;
 
-            this.load.spritesheet('rabbit', 
-                'assets/rabbit.png', 
-                { frameWidth: 40, frameHeight: 50 } 
-            );
-            
-            this.load.audio('jumpSound', 'assets/jump.mp3');     
-            this.load.audio('hitSound', 'assets/hit.mp3');       
-            this.load.audio('gameOverSound', 'assets/gameover.mp3'); 
-            this.load.audio('levelUpSound', 'assets/levelup.mp3'); 
-        }
+            for (let i = 0; i < winningConditions.length; i++) {
+                const combo = winningConditions[i];
+                const a = board[combo[0]];
+                const b = board[combo[1]];
+                const c = board[combo[2]];
 
-        // --- CREATE (Membuat Objek Awal) ---
-        function create () {
-            // 1. Tambahkan Langit
-            this.add.image(GAME_WIDTH / 2, GAME_HEIGHT / 2, 'sky').setDisplaySize(GAME_WIDTH, GAME_HEIGHT);
-
-            nameInputDOM = document.getElementById('nameInput');
-
-            // 2. Tampilan Pembuka (Judul, Nama, Tombol)
-            this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 150, 'Kelinci Petualang: Melompat Menuju Langit!', { 
-                fontSize: '40px', 
-                fill: '#FFF', 
-                fontStyle: 'bold', 
-                stroke: '#000', 
-                strokeThickness: 8 
-            }).setOrigin(0.5);
-
-            // DETAIL IDENTITAS ANDA DISINI
-            this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 90, 'Chesya / XI-C / 29', { 
-                fontSize: '20px', 
-                fill: '#000' 
-            }).setOrigin(0.5);
-
-            this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 - 30, 'MASUKKAN NAMA PEMAIN:', { 
-                fontSize: '24px', 
-                fill: '#333' 
-            }).setOrigin(0.5);
-            
-            // Tombol MULAI
-            const startButton = this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2 + 80, 'MULAI', { 
-                fontSize: '48px', 
-                fill: '#FFD700', 
-                backgroundColor: '#333333', 
-                padding: { x: 30, y: 15 },
-                fontStyle: 'bold' 
-            }).setOrigin(0.5).setInteractive();
-
-            // Ketika tombol MULAI diklik
-            startButton.on('pointerdown', () => {
-                const inputName = nameInputDOM.value.trim();
-                if (inputName) {
-                    playerName = inputName;
+                if (a === '' || b === '' || c === '') {
+                    continue; // Lanjut jika ada kotak yang kosong
                 }
                 
-                nameInputDOM.style.display = 'none';
-
-                gameStarted = true;
-                this.children.getAll().forEach(child => child.destroy());
-                startGame.call(this); 
-            });
-        }
-
-        // --- START GAME (Setelah Tombol MULAI Ditekan) ---
-        function startGame() {
-            // 1. Buat Grup Fisika
-            const platforms = this.physics.add.staticGroup();
-            pipes = this.physics.add.group({ allowGravity: false, immovable: true });
-            birds = this.physics.add.group({ allowGravity: false, immovable: true });
-            
-            // 2. Buat Tanah/Platform Utama (Panjang)
-            platforms.create(0, GAME_HEIGHT - 10, 'ground').setOrigin(0, 0).setScale(20, 0.5).refreshBody();
-
-            // 3. Buat Garis Finish (di posisi jauh)
-            finishLine = this.physics.add.staticSprite(4000, GAME_HEIGHT - 60, 'finish').setOrigin(0.5, 1);
-            
-            // 4. Buat Player (Kelinci)
-            player = this.physics.add.sprite(100, GAME_HEIGHT - 100, 'rabbit').setScale(1.2);
-            player.setBounce(0.1);
-            player.setCollideWorldBounds(false); 
-
-            // 5. Buat Animasi Kelinci
-            this.anims.create({
-                key: 'walk',
-                frames: this.anims.generateFrameNumbers('rabbit', { start: 0, end: 3 }),
-                frameRate: 10,
-                repeat: -1
-            });
-            this.anims.create({
-                key: 'jump',
-                frames: [{ key: 'rabbit', frame: 4 }], 
-                frameRate: 1
-            });
-            this.anims.create({
-                key: 'idle',
-                frames: [{ key: 'rabbit', frame: 0 }], 
-                frameRate: 1
-            });
-
-            // 6. Collider
-            this.physics.add.collider(player, platforms);
-            this.physics.add.collider(player, pipes, hitObstacle, null, this);
-            this.physics.add.overlap(player, birds, hitObstacle, null, this); 
-
-            // 7. Kamera Mengikuti Player
-            this.cameras.main.setBounds(0, 0, finishLine.x + 200, GAME_HEIGHT);
-            this.cameras.main.startFollow(player, true, 0.08, 0.08);
-
-            // 8. Kontrol Keyboard
-            cursors = this.input.keyboard.createCursorKeys();
-
-            // 9. Penampilan Nyawa (Fixed position di layar)
-            lifeText = this.add.text(16, 16, `NYAWA: ${lives} ❤️`, { 
-                fontSize: '32px', 
-                fill: '#FFF', 
-                stroke: '#000', 
-                strokeThickness: 6 
-            }).setScrollFactor(0); 
-            
-            // 10. Teks Nama Pemain (Fixed position di layar)
-            nameText = this.add.text(16, 50, `PLAYER: ${playerName}`, {
-                fontSize: '24px', 
-                fill: '#FFF', 
-                stroke: '#000', 
-                strokeThickness: 5 
-            }).setScrollFactor(0);
-
-            // 11. Timer untuk Spawner Rintangan
-            this.time.addEvent({ delay: 1500, callback: addPipe, callbackScope: this, loop: true });
-            this.time.addEvent({ delay: 3500, callback: addBird, callbackScope: this, loop: true });
-        }
-
-        // --- UPDATE (Logika Berulang Setiap Frame) ---
-        function update () {
-            if (!gameStarted || gameOver) {
-                return;
-            }
-
-            // A. Gerakan Player
-            if (cursors.left.isDown) {
-                player.setVelocityX(-PLAYER_SPEED);
-                player.anims.play('walk', true); 
-                player.setFlipX(true); 
-            } else if (cursors.right.isDown) {
-                player.setVelocityX(PLAYER_SPEED);
-                player.anims.play('walk', true);
-                player.setFlipX(false); 
-            } else {
-                player.setVelocityX(0);
-                if (player.body.touching.down) {
-                    player.anims.play('idle');
+                // Jika tiga kotak berurutan sama (a, b, dan c)
+                if (a === b && b === c) {
+                    roundWon = true;
+                    winningCombo = combo;
+                    break;
                 }
             }
-            
-            // Logika Lompat
-            if (cursors.space.isDown && player.body.touching.down) {
-                player.setVelocityY(-JUMP_VELOCITY); 
-                player.anims.play('jump', true);
-                this.sound.play('jumpSound'); 
-            }
-            
-            // Animasi Lompat saat di udara
-            if (!player.body.touching.down && player.body.velocity.y < 0) {
-                 player.anims.play('jump', true);
-            }
 
-            // B. Cek Garis Finish
-            if (player.x > finishLine.x) {
-                levelComplete.call(this);
-            }
-        }
-
-        // --- FUNGSI GAMEPLAY ---
-
-        function addPipe() {
-            if (gameOver || !gameStarted) return;
-            const pipeX = player.x + (GAME_WIDTH / 2); 
-
-            if (pipeX > finishLine.x - 300) {
-                return; 
-            }
-
-            const pipeHeightFactor = Phaser.Math.Between(1, 3); 
-            const pipeY = GAME_HEIGHT - 10; 
-            
-            const pipe = pipes.create(pipeX, pipeY, 'pipe');
-            pipe.setScale(1, pipeHeightFactor); 
-            pipe.setOrigin(0.5, 1); 
-            
-            pipe.setVelocityX(OBSTACLE_SPEED);
-        }
-
-        function addBird() {
-            if (gameOver || !gameStarted) return;
-            const birdX = player.x + (GAME_WIDTH / 2) + 200;
-            if (birdX > finishLine.x - 300) {
+            if (roundWon) {
+                isGameActive = false;
+                updateStatus(`Pemenang adalah <span class="text-green-600">${currentPlayer}</span>! Selamat!`);
+                highlightWinner(winningCombo);
                 return;
             }
 
-            const yPos = Phaser.Math.Between(100, 300); 
-            const bird = birds.create(birdX, yPos, 'bird').setScale(0.8);
-            bird.setVelocityX(OBSTACLE_SPEED * 1.2); 
-            bird.setImmovable(true);
-            bird.body.setAllowGravity(false);
-            
-            bird.checkWorldBounds = true;
-            bird.outOfBoundsKill = true;
-        }
+            // Memeriksa Seri (Draw)
+            // Jika tidak ada kemenangan DAN tidak ada kotak kosong
+            const isDraw = !board.includes("");
+            if (isDraw) {
+                isGameActive = false;
+                updateStatus('Game Selesai! <span class="text-yellow-600">Hasilnya Seri.</span>');
+                return;
+            }
 
-        function hitObstacle(player, obstacle) {
-            if (gameOver) return;
+            // Jika game masih berlanjut, tukar pemain
+            changePlayer();
+        };
 
-            lives--;
-            lifeText.setText(`NYAWA: ${lives} ❤️`);
+        // Mengganti giliran pemain
+        const changePlayer = () => {
+            currentPlayer = currentPlayer === "X" ? "O" : "X";
+            updateStatus(`Giliran: <span id="currentPlayerText">${currentPlayer}</span>`);
+        };
+
+        // Menangani aksi klik pada kotak
+        const handleCellClick = (clickedCell, clickedCellIndex) => {
+            // Jika kotak sudah terisi atau game sudah berakhir, abaikan
+            if (board[clickedCellIndex] !== "" || !isGameActive) {
+                return;
+            }
+
+            // Tandai papan (state)
+            board[clickedCellIndex] = currentPlayer;
+
+            // Update tampilan kotak (DOM)
+            clickedCell.innerHTML = currentPlayer;
+            clickedCell.setAttribute('data-value', currentPlayer); // Tambah atribut untuk mencegah klik ulang
+
+            // Periksa hasil setelah giliran
+            checkResult();
+        };
+
+        // Fungsi Reset Game
+        const resetGame = () => {
+            board = ["", "", "", "", "", "", "", "", ""];
+            currentPlayer = "X";
+            isGameActive = true;
             
-            player.setTint(0xff0000); 
-            this.time.addEvent({ 
-                delay: 200, 
-                callback: () => player.clearTint(), 
-                callbackScope: this 
+            // Hapus semua konten dan kelas pemenang dari kotak
+            cells.forEach(cell => {
+                cell.innerHTML = "";
+                cell.classList.remove('winner-cell');
+                cell.removeAttribute('data-value');
             });
 
-            this.sound.play('hitSound'); 
-            
-            obstacle.disableBody(true, true); 
+            // Set ulang status
+            updateStatus(`Giliran: <span id="currentPlayerText">${currentPlayer}</span>`);
+        };
 
-            if (lives <= 0) {
-                endGame.call(this, 'GAME OVER');
-            }
-        }
+        // --- Event Listeners ---
 
-        function levelComplete() {
-            endGame.call(this, 'LEVEL BERIKUTNYA!');
-            this.sound.play('levelUpSound');
-        }
+        // Tambahkan event listener ke setiap kotak
+        cells.forEach((cell, index) => {
+            cell.addEventListener('click', () => {
+                handleCellClick(cell, index);
+            });
+        });
 
-        function endGame(message) {
-            gameOver = true;
-            this.physics.pause();
-            player.setTint(0xff0000);
+        // Tambahkan event listener ke tombol reset
+        resetButton.addEventListener('click', resetGame);
+        
+        // Inisialisasi status awal saat halaman dimuat
+        updateStatus(`Giliran: <span id="currentPlayerText">${currentPlayer}</span>`);
 
-            this.add.text(GAME_WIDTH / 2, GAME_HEIGHT / 2, message, { 
-                fontSize: '64px', 
-                fill: '#FF0000', 
-                stroke: '#FFF', 
-                strokeThickness: 10 
-            }).setOrigin(0.5).setScrollFactor(0); 
-
-            if (message === 'GAME OVER') {
-                this.sound.play('gameOverSound');
-            }
-        }
     </script>
 </body>
 </html>
